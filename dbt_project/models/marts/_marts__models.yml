@@ -1,0 +1,197 @@
+models:
+  # ------------------------------------------------------------------------
+  # Register
+  # ------------------------------------------------------------------------
+  - name: fct_ticket_lines
+    description: >
+      One row per register ticket line, at timestamp grain, with its ticket's
+      context. One ticket can mix shop and café lines. Refund tickets have
+      negative quantities and amounts.
+
+    # Semantic layer (latest YAML spec: declared on the model itself).
+    semantic_model:
+      enabled: true
+      name: ticket_lines
+    agg_time_dimension: ticket_date
+
+    columns:
+      - name: ticket_line_id
+        entity:
+          type: primary
+          name: ticket_line
+        data_tests: [unique, not_null]
+      - name: ticket_id
+        entity:
+          type: foreign
+          name: ticket
+        data_tests: [not_null]
+      - name: customer_id
+        description: Set when staff attached a shop account to the ticket.
+        entity:
+          type: foreign
+          name: customer
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: ticket_created_at
+        description: When the ticket was rung, local store time.
+        data_tests: [not_null]
+      - name: ticket_date
+        description: Calendar date the ticket was rung.
+        granularity: day
+        dimension:
+          type: time
+        data_tests: [not_null]
+      - name: business
+        description: >
+          The business the line belongs to: shop or cafe. Gift card sales
+          belong to the counter that sold the card.
+        dimension: categorical
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [shop, cafe]
+      - name: register_category
+        description: The register button the line was rung under.
+        dimension: categorical
+        data_tests: [not_null]
+      - name: ticket_type
+        description: sale or refund.
+        dimension: categorical
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [sale, refund]
+      - name: payment_method
+        description: card, cash or gift_card. One tender per ticket.
+        dimension: categorical
+        data_tests: [not_null]
+      - name: line_amount
+        description: Quantity times unit price, before tax. Negative on refunds.
+        data_tests: [not_null]
+      - name: gross_sales_amount
+        description: >
+          The line's contribution to gross sales: line_amount on sale
+          tickets, zero on refund tickets. Excludes sales tax.
+        data_tests: [not_null]
+
+    metrics:
+      - name: gross_sales
+        label: Gross sales
+        type: simple
+        agg: sum
+        expr: gross_sales_amount
+        description: >
+          Register gross sales in USD: the pre-tax amount of every line rung on
+          a sale ticket, before refunds. This is a register measure, not booked
+          revenue. It includes gift card and service plan sales at the amount
+          rung (the books record those as liabilities first) and excludes sales
+          tax. Refunds are not subtracted. Each line counts toward the business
+          it belongs to.
+
+  - name: dim_customers
+    description: One row per shop account. Café customers without an account are not here.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: bikes_on_file
+        data_tests: [not_null]
+      - name: saved_cards
+        description: Cards saved to the account (linked card tokens).
+        data_tests: [not_null]
+
+  # ------------------------------------------------------------------------
+  # Books
+  # ------------------------------------------------------------------------
+  - name: fct_gl_postings
+    description: >
+      One row per posting in the books, with its journal entry's date and
+      source and its account's type and business. Amounts follow Beancount's
+      sign convention: debits positive, credits negative.
+    columns:
+      - name: posting_id
+        data_tests: [unique, not_null]
+      - name: transaction_id
+        data_tests: [not_null]
+      - name: account_name
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_gl_accounts')
+                field: account_name
+      - name: source
+        description: What produced the entry (register_summary, payroll, month_end_close, ...).
+        data_tests: [not_null]
+      - name: amount
+        data_tests: [not_null]
+      - name: register_category
+        description: For register summary postings, the register category behind the amount.
+      - name: tender
+        description: For register summary postings, the tender (card, cash, gift_card).
+      - name: counter
+        description: For payroll postings, the counter the wages were worked at.
+
+  - name: dim_gl_accounts
+    description: One row per account in the chart of accounts.
+    columns:
+      - name: account_name
+        data_tests: [unique, not_null]
+      - name: account_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Assets, Liabilities, Equity, Income, Expenses]
+      - name: business
+        description: shop, cafe or shared for income and expense accounts; null otherwise.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [shop, cafe, shared]
+      - name: financial_statement
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [income_statement, balance_sheet]
+      - name: normal_balance
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [debit, credit]
+
+  # ------------------------------------------------------------------------
+  # MetricFlow
+  # ------------------------------------------------------------------------
+  - name: metricflow_time_spine
+    description: Daily time spine required by MetricFlow.
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: gross_sales_amount_counts_sales_and_zeroes_refunds
+    description: >
+      A sale line contributes its pre-tax amount to gross sales; a refund line
+      contributes zero, so refunds never reduce gross sales.
+    model: fct_ticket_lines
+    given:
+      - input: ref('stg_pos__ticket_lines')
+        rows:
+          - {ticket_line_id: T1-01, ticket_id: T1, line_amount: 34.95, tax_amount: 2.53}
+          - {ticket_line_id: T2-01, ticket_id: T2, line_amount: -34.95, tax_amount: -2.53}
+      - input: ref('stg_pos__tickets')
+        rows:
+          - {ticket_id: T1, ticket_type: sale, ticket_created_at: "2026-03-02 11:15:00"}
+          - {ticket_id: T2, ticket_type: refund, ticket_created_at: "2026-03-09 14:40:00"}
+    expect:
+      rows:
+        - {ticket_line_id: T1-01, is_refund: false, gross_sales_amount: 34.95}
+        - {ticket_line_id: T2-01, is_refund: true, gross_sales_amount: 0}

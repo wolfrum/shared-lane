@@ -1,0 +1,9 @@
+# No secrets here: the warehouse is a local DuckDB file built by scripts/load.py.
+# The path is relative to this folder, where dbt and mf are run from.
+shared_lane:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../data/shared_lane.duckdb
+      threads: 4

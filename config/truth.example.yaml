@@ -1,0 +1,27 @@
+# Neutral example of the generator's hidden parameters.
+#
+# The real values for a season live in private/truth.yaml, which stays on
+# the author's machine and is never committed. When private/truth.yaml is
+# absent, the generator uses this file instead.
+#
+# Each hidden parameter multiplies one public rate in config/generator.yaml.
+# Here every multiplier is 1.0, so the public rates apply unchanged. Most of
+# the real ones are 1.0 too. Which ones aren't, and their values, is published
+# at the end of each season.
+
+hidden:
+  h01: 1.0
+  h02: 1.0
+  h03: 1.0
+  h04: 1.0
+  h05: 1.0
+  h06: 1.0
+  h07: 1.0
+  h08: 1.0
+  h09: 1.0
+  h10: 1.0
+  h11: 1.0
+  h12: 1.0
+  h13: 1.0
+  h14: 1.0
+  h15: 1.0

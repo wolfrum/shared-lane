@@ -1,0 +1,45 @@
+name: CI
+
+# Validates the committed data and the analytics stack. CI never runs the
+# generator: it works only from the committed ledger and register parquet.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt_project
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check the books
+        run: bean-check books/ledger.beancount
+
+      - name: Extract the books
+        run: python extract/extract_books.py
+
+      - name: Load the warehouse
+        run: python scripts/load.py
+
+      - name: dbt build
+        working-directory: dbt_project
+        run: dbt build
+
+      - name: Validate the semantic layer
+        working-directory: dbt_project
+        run: mf validate-configs
+
+      - name: Check exhibit metrics
+        run: python scripts/check_metrics.py

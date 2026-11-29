@@ -1,0 +1,43 @@
+models:
+  - name: stg_books__gl_accounts
+    description: Chart of accounts. Renamed and cast only.
+    columns:
+      - name: account_name
+        data_tests: [unique, not_null]
+      - name: account_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Assets, Liabilities, Equity, Income, Expenses]
+
+  - name: stg_books__gl_transactions
+    description: Journal entries. Renamed and cast only.
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: source
+        description: What produced the entry (register_summary, payroll, month_end_close, ...).
+        data_tests: [not_null]
+
+  - name: stg_books__gl_postings
+    description: Postings within journal entries. Renamed and cast only.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "transaction_id || '-' || posting_index"
+    columns:
+      - name: transaction_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_books__gl_transactions')
+                field: transaction_id
+      - name: account_name
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_books__gl_accounts')
+                field: account_name

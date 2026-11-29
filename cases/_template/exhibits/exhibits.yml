@@ -1,0 +1,35 @@
+# Exhibits for this case. Produce them with:
+#
+#   python scripts/run_exhibits.py cases/<case-folder>
+#
+# Each exhibit is one `mf query` against the dbt semantic layer. Its result
+# is saved as a CSV in this folder, then its chart script (if any) draws a
+# PNG next to it. Exhibits never contain their own metric logic: metrics come
+# only from the semantic layer, and business rules live in tested dbt model
+# columns. Filters scope an exhibit (a date range, one business); they never
+# define what a metric means.
+#
+# Fields
+#   name         required  unique id; also used in log output
+#   description  optional  what the exhibit shows
+#   metrics      required  list of metric names defined in the semantic layer
+#   group_by     required  list of dimensions, e.g. metric_time__month, ticket_line__business ([] for a total)
+#   where        optional  list of MetricFlow filters, e.g. "{{ Dimension('ticket_line__business') }} = 'shop'"
+#   start_time   optional  ISO date; passed to `mf query --start-time` to bound metric_time
+#   end_time     optional  ISO date; passed to `mf query --end-time` to bound metric_time
+#   order        required  list of fields to sort by; prefix with - for descending
+#   limit        required  maximum rows; the run fails if a result reaches it, so nothing is cut off silently
+#   csv          required  output file name, written to this folder
+#   chart        optional  chart script in this folder; called as `python <chart> <csv> <png>`
+
+exhibits:
+  # EXAMPLE: proves the exhibit workflow end to end. Replace or delete it in
+  # a real case.
+  - name: example_gross_sales_by_month
+    description: EXAMPLE. Gross sales by month for the shop and the café.
+    metrics: [gross_sales]
+    group_by: [metric_time__month, ticket_line__business]
+    order: [metric_time__month, ticket_line__business]
+    limit: 100
+    csv: example_gross_sales_by_month.csv
+    chart: example_gross_sales_by_month.py

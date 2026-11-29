@@ -1,0 +1,23 @@
+sources:
+  - name: pos
+    description: >
+      The register (point of sale). One register serves both counters. Raw
+      tables are written by generator/generate.py and loaded by scripts/load.py.
+    schema: pos
+    tables:
+      - name: customers
+        description: Shop accounts.
+      - name: bikes
+        description: Bikes on file, linked to shop accounts.
+      - name: card_tokens
+        description: Hashed card identifiers the register has seen; some are saved to an account.
+      - name: pos_tickets
+        description: One row per ticket (sale or refund), timestamp grain.
+      - name: pos_ticket_lines
+        description: One row per ticket line. One ticket can mix shop and café items.
+      - name: work_orders
+        description: Repair jobs from drop-off to pickup.
+      - name: service_plans
+        description: Annual service plans sold.
+      - name: staff_shifts
+        description: Who worked which counter, and when.

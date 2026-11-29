@@ -1,0 +1,149 @@
+models:
+  - name: stg_pos__customers
+    description: Shop accounts. Renamed and cast only.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: stg_pos__bikes
+    description: Bikes on file. Renamed and cast only.
+    columns:
+      - name: bike_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_pos__customers')
+                field: customer_id
+
+  - name: stg_pos__card_tokens
+    description: Hashed card identifiers. Renamed and cast only.
+    columns:
+      - name: card_token
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: Set only when the card is saved to a shop account.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_pos__customers')
+                field: customer_id
+
+  - name: stg_pos__tickets
+    description: One row per register ticket. Renamed and cast only.
+    columns:
+      - name: ticket_id
+        data_tests: [unique, not_null]
+      - name: ticket_created_at
+        description: When the ticket was rung, local store time.
+        data_tests: [not_null]
+      - name: ticket_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [sale, refund]
+      - name: payment_method
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [card, cash, gift_card]
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_pos__customers')
+                field: customer_id
+      - name: card_token
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_pos__card_tokens')
+                field: card_token
+      - name: refund_of_ticket_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_pos__tickets')
+                field: ticket_id
+
+  - name: stg_pos__ticket_lines
+    description: One row per ticket line. Renamed and cast only.
+    columns:
+      - name: ticket_line_id
+        data_tests: [unique, not_null]
+      - name: ticket_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_pos__tickets')
+                field: ticket_id
+      - name: register_category
+        description: The register button the line was rung under.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [coffee, food, parts, accessories, repair_labor, service_plan, gift_card, misc]
+      - name: business
+        description: The business the item belongs to. Gift card sales belong to the counter that sold the card.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [shop, cafe]
+      - name: work_order_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_pos__work_orders')
+                field: work_order_id
+
+  - name: stg_pos__work_orders
+    description: Repair jobs. Renamed and cast only.
+    columns:
+      - name: work_order_id
+        data_tests: [unique, not_null]
+      - name: bike_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_pos__bikes')
+                field: bike_id
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_pos__customers')
+                field: customer_id
+
+  - name: stg_pos__service_plans
+    description: Annual service plans sold. Renamed and cast only.
+    columns:
+      - name: service_plan_id
+        data_tests: [unique, not_null]
+      - name: purchase_ticket_line_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_pos__ticket_lines')
+                field: ticket_line_id
+
+  - name: stg_pos__staff_shifts
+    description: Staff shifts. Renamed and cast only.
+    columns:
+      - name: shift_id
+        data_tests: [unique, not_null]
+      - name: counter
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [shop, cafe, both]

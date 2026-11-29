@@ -1,0 +1,19 @@
+# Pinned direct dependencies. Python 3.11+.
+
+# dbt Core (v1 line) with DuckDB and the MetricFlow CLI
+dbt-core==1.12.7
+dbt-duckdb==1.11.1
+dbt-metricflow==0.16.0
+metricflow==0.214.0
+duckdb==2.0.1
+
+# Accounting (the books)
+beancount==3.2.3
+beanquery==0.2.0
+fava==1.31
+
+# Analysis and charts
+pandas==3.1.1
+matplotlib==3.11.2
+pyyaml==6.0.4
+jupyter==1.1.1

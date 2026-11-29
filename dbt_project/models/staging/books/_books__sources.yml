@@ -1,0 +1,13 @@
+sources:
+  - name: books
+    description: >
+      The books (Beancount ledger), extracted to tables by
+      extract/extract_books.py and loaded by scripts/load.py.
+    schema: books
+    tables:
+      - name: gl_accounts
+        description: Chart of accounts, one row per account.
+      - name: gl_transactions
+        description: One row per journal entry, with its source metadata.
+      - name: gl_postings
+        description: One row per posting (account and amount) within a journal entry.

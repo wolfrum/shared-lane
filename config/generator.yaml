@@ -1,0 +1,312 @@
+# Public parameters for the Shared Lane data generator.
+#
+# Everything in this file is safe to publish. The generator's hidden
+# parameters live in private/truth.yaml (local only, never committed) or,
+# when that file is absent, in config/truth.example.yaml (a neutral example).
+#
+# Money values are in USD. Times are local store time on a 24-hour clock.
+
+seed: 20260201
+
+dates:
+  start: 2026-02-01
+  end: 2026-04-30            # inclusive
+
+# Opening hours by counter and weekday: [open hour, close hour].
+# A weekday that is missing means that counter is closed.
+hours:
+  cafe:
+    mon: [7, 16]
+    tue: [7, 16]
+    wed: [7, 16]
+    thu: [7, 16]
+    fri: [7, 16]
+    sat: [7, 16]
+    sun: [8, 15]
+  shop:
+    tue: [10, 18]
+    wed: [10, 18]
+    thu: [10, 18]
+    fri: [10, 18]
+    sat: [9, 17]
+    sun: [11, 16]
+
+# Average events per open day, before seasonality.
+# Placeholder sizes: kept small so the committed parquet stays tiny.
+volume:
+  cafe_visits: 4.6
+  shop_visits: 1.7
+  repair_dropoffs: 0.8
+  service_plan_sales: 0.22   # follows shop seasonality
+  gift_card_sales: 0.14      # no seasonality
+
+seasonality:
+  # Month number -> multiplier. All twelve months are listed so the date
+  # range can move without touching this block.
+  month:
+    cafe: {1: 1.12, 2: 1.10, 3: 1.02, 4: 0.94, 5: 0.88, 6: 0.81, 7: 0.78, 8: 0.80, 9: 0.91, 10: 1.00, 11: 1.07, 12: 1.15}
+    shop: {1: 0.48, 2: 0.57, 3: 0.86, 4: 1.21, 5: 1.38, 6: 1.42, 7: 1.36, 8: 1.24, 9: 1.03, 10: 0.81, 11: 0.59, 12: 0.62}
+  weekday:
+    cafe: {mon: 0.84, tue: 0.88, wed: 0.91, thu: 0.93, fri: 1.04, sat: 1.47, sun: 1.29}
+    shop: {mon: 1.00, tue: 0.78, wed: 0.83, thu: 0.86, fri: 0.97, sat: 1.74, sun: 1.18}
+  # Relative weight of each hour of the day within opening hours.
+  hour:
+    cafe: {7: 1.6, 8: 2.3, 9: 1.9, 10: 1.3, 11: 1.1, 12: 1.4, 13: 1.0, 14: 0.7, 15: 0.5}
+    shop: {9: 0.6, 10: 0.9, 11: 1.2, 12: 1.3, 13: 1.1, 14: 1.0, 15: 1.0, 16: 1.2, 17: 1.1}
+
+population:
+  customer_accounts: 210
+  account_history_start: 2022-04-01   # earliest account creation date
+  anonymous_regulars: 160             # café regulars without a shop account
+  bikes_per_customer: [1, 1, 1, 2, 2, 3]       # sampled uniformly
+  bike_types: {road: 0.24, gravel: 0.17, mountain: 0.16, hybrid: 0.22, e-bike: 0.11, kids: 0.10}
+  model_years: [2014, 2025]
+  cards_per_person: [0, 1, 1, 1, 1, 1, 2, 2]   # sampled uniformly; 0 means pays cash only
+  account_holder_cafe_weight: 1.0     # café visit frequency of account holders vs anonymous regulars
+  account_card_on_file: 0.68          # chance an account holder's card is saved to the account
+
+visits:
+  cafe_walk_in_share: 0.38            # café visits by one-time customers
+  cafe_items_per_visit: {1: 0.55, 2: 0.33, 3: 0.12}
+  shop_items_per_visit: {1: 0.78, 2: 0.22}
+  shop_account_share: 0.62            # shop visits where the customer has an account
+  shop_account_lookup_rate: 0.85      # chance staff attach the account to the ticket
+  second_unit_rate: 0.09              # chance an item line has quantity 2
+  misc_line_rate: 0.02                # open-price "misc" lines on ordinary visits
+  cross_counter_add_rate:             # chance a visit also buys one item from the other counter
+    shop_visit: 0.20
+    repair_pickup: 0.20
+    cafe_visit: 0.02
+
+payments:
+  # Chance that someone who carries a card pays cash anyway. People with no
+  # card always pay cash, so the overall cash share is higher than this.
+  card_holder_cash_rate: {cafe: 0.06, shop: 0.03}
+  gift_card_redeem_rate: 0.6          # chance a holder pays with a gift card that covers the ticket
+
+refunds:
+  rate: 0.04                          # share of shop counter sales later refunded (one unit)
+  delay_days: [1, 12]
+
+sales_tax_rate: 0.0725                # placeholder rate
+
+# Register categories. Every ticket line is rung under exactly one.
+register_categories:
+  - coffee
+  - food
+  - parts
+  - accessories
+  - repair_labor
+  - service_plan
+  - gift_card
+  - misc
+
+# Items the register sells. `business` is the business the item belongs to.
+# `weight` is the relative chance of the item on an ordinary visit to its
+# counter. `unit_cost` is a placeholder cost of goods.
+catalog:
+  CF-DRIP:     {name: Drip coffee,        business: cafe, register_category: coffee, price: 3.15,  unit_cost: 0.38,  taxable: true,  weight: 0.22}
+  CF-LATTE:    {name: Latte,              business: cafe, register_category: coffee, price: 5.35,  unit_cost: 0.92,  taxable: true,  weight: 0.20}
+  CF-CAPP:     {name: Cappuccino,         business: cafe, register_category: coffee, price: 4.95,  unit_cost: 0.81,  taxable: true,  weight: 0.09}
+  CF-ESPRESSO: {name: Espresso,           business: cafe, register_category: coffee, price: 3.40,  unit_cost: 0.44,  taxable: true,  weight: 0.05}
+  CF-COLD:     {name: Cold brew,          business: cafe, register_category: coffee, price: 4.85,  unit_cost: 0.71,  taxable: true,  weight: 0.08}
+  CF-TEA:      {name: Tea,                business: cafe, register_category: coffee, price: 3.25,  unit_cost: 0.29,  taxable: true,  weight: 0.06}
+  CF-BEANS:    {name: Whole bean bag,     business: cafe, register_category: coffee, price: 17.50, unit_cost: 7.85,  taxable: false, weight: 0.03}
+  FD-CROISSANT: {name: Croissant,         business: cafe, register_category: food,   price: 4.10,  unit_cost: 1.35,  taxable: true,  weight: 0.08}
+  FD-BURRITO:  {name: Breakfast burrito,  business: cafe, register_category: food,   price: 8.75,  unit_cost: 2.90,  taxable: true,  weight: 0.07}
+  FD-OATS:     {name: Overnight oats,     business: cafe, register_category: food,   price: 6.45,  unit_cost: 1.70,  taxable: true,  weight: 0.04}
+  FD-COOKIE:   {name: Cookie,             business: cafe, register_category: food,   price: 2.95,  unit_cost: 0.62,  taxable: true,  weight: 0.05}
+  FD-SANDWICH: {name: Sandwich,           business: cafe, register_category: food,   price: 10.25, unit_cost: 3.55,  taxable: true,  weight: 0.03}
+  PT-TUBE:     {name: Inner tube,         business: shop, register_category: parts,  price: 8.95,  unit_cost: 3.10,  taxable: true,  weight: 0.17}
+  PT-TIRE:     {name: Tire,               business: shop, register_category: parts,  price: 52.95, unit_cost: 24.40, taxable: true,  weight: 0.08}
+  PT-CHAIN:    {name: Chain,              business: shop, register_category: parts,  price: 38.95, unit_cost: 16.75, taxable: true,  weight: 0.06}
+  PT-PADS:     {name: Brake pads,         business: shop, register_category: parts,  price: 21.50, unit_cost: 7.90,  taxable: true,  weight: 0.07}
+  PT-CABLE:    {name: Cable and housing,  business: shop, register_category: parts,  price: 16.25, unit_cost: 4.85,  taxable: true,  weight: 0.04}
+  PT-CASSETTE: {name: Cassette,           business: shop, register_category: parts,  price: 74.95, unit_cost: 38.20, taxable: true,  weight: 0.03}
+  PT-TAPE:     {name: Bar tape,           business: shop, register_category: parts,  price: 27.95, unit_cost: 11.60, taxable: true,  weight: 0.05}
+  AC-LIGHTS:   {name: Light set,          business: shop, register_category: accessories, price: 46.95, unit_cost: 21.10, taxable: true, weight: 0.10}
+  AC-BOTTLE:   {name: Water bottle,       business: shop, register_category: accessories, price: 12.95, unit_cost: 4.20,  taxable: true, weight: 0.13}
+  AC-GLOVES:   {name: Gloves,             business: shop, register_category: accessories, price: 32.50, unit_cost: 14.60, taxable: true, weight: 0.08}
+  AC-LOCK:     {name: Lock,               business: shop, register_category: accessories, price: 58.75, unit_cost: 27.90, taxable: true, weight: 0.07}
+  AC-PUMP:     {name: Mini pump,          business: shop, register_category: accessories, price: 34.95, unit_cost: 15.30, taxable: true, weight: 0.07}
+
+# Open-price items. The amount is drawn from `price_range` at ring-up.
+open_items:
+  MISC-CAFE: {name: Misc, business: cafe, register_category: misc, price_range: [1.25, 9.50],  taxable: true}
+  MISC-SHOP: {name: Misc, business: shop, register_category: misc, price_range: [3.00, 24.00], taxable: true}
+
+service_plan:
+  sku: SP-ANNUAL
+  name: Annual service plan
+  business: shop
+  register_category: service_plan
+  price: 164.00
+  term_months: 12
+  taxable: false
+
+gift_cards:
+  sku: GIFT-CARD
+  name: Gift card
+  register_category: gift_card
+  # Redeemable at either counter. The sale line is credited to the counter
+  # (shop or cafe) that sold the card.
+  denominations: {25: 0.31, 40: 0.18, 50: 0.29, 75: 0.12, 100: 0.10}
+
+repairs:
+  turnaround_days: [1, 2, 2, 3, 4, 6, 9]       # drop-off to completion, sampled uniformly
+  pickup_delay_days: [0, 0, 1, 1, 2, 3, 6, 11] # completion to pickup, sampled uniformly
+  extra_parts_per_repair: [0, 0, 0, 1, 1, 2]
+  labor_hours_jitter: [0.8, 1.3]
+  labor_taxable: false        # placeholder: repair labor is not taxed
+  # Parts used in repairs beyond each service type's required parts.
+  repair_part_weights: {PT-TUBE: 0.26, PT-PADS: 0.22, PT-CABLE: 0.19, PT-CHAIN: 0.14, PT-TIRE: 0.11, PT-CASSETTE: 0.04, PT-TAPE: 0.04}
+  service_types:
+    flat_fix:     {name: Flat repair,          labor_price: 17.50,  labor_hours: 0.3,  weight: 0.27, required_parts: [PT-TUBE]}
+    tune_basic:   {name: Basic tune-up,        labor_price: 84.00,  labor_hours: 1.25, weight: 0.24, required_parts: []}
+    tune_full:    {name: Full tune-up,         labor_price: 172.00, labor_hours: 3.0,  weight: 0.11, required_parts: [PT-CABLE]}
+    brakes:       {name: Brake adjustment,     labor_price: 31.50,  labor_hours: 0.6,  weight: 0.16, required_parts: []}
+    drivetrain:   {name: Drivetrain service,   labor_price: 58.00,  labor_hours: 1.1,  weight: 0.13, required_parts: []}
+    wheel_true:   {name: Wheel true,           labor_price: 27.50,  labor_hours: 0.5,  weight: 0.09, required_parts: []}
+
+# Employees. Owners are not on payroll and do not appear in staff_shifts.
+staff:
+  S01: {role: mechanic, counter: shop, hourly_rate: 26.40}
+  S02: {role: mechanic, counter: shop, hourly_rate: 23.85}
+  S03: {role: sales,    counter: shop, hourly_rate: 18.10}
+  S04: {role: barista,  counter: cafe, hourly_rate: 17.35}
+  S05: {role: barista,  counter: cafe, hourly_rate: 17.35}
+  S06: {role: barista,  counter: cafe, hourly_rate: 16.90}
+  S07: {role: floater,  counter: both, hourly_rate: 18.60}
+
+shifts:
+  buffer_minutes: 30          # openers arrive early, closers stay late
+  max_shift_hours: 8
+  staff_per_day:
+    cafe: {mon: 2, tue: 2, wed: 2, thu: 2, fri: 2, sat: 3, sun: 2}
+    shop: {tue: 2, wed: 2, thu: 2, fri: 2, sat: 3, sun: 2}
+  floater:                    # shifts that cover both counters
+    staff_id: S07
+    days: {fri: [11, 17], sat: [9, 17], sun: [10, 15]}
+
+# --------------------------------------------------------------------------
+# The books (Beancount ledger). Accrual basis, USD.
+# Values marked PLACEHOLDER are stand-ins to be decided later.
+# --------------------------------------------------------------------------
+books:
+  ledger_path: books/ledger.beancount
+  bank_account: Assets:Bank:Checking
+
+  # Starter chart of accounts. For income and expenses, the second level
+  # names the business: Shop, Cafe, or Shared (costs not yet allocated).
+  accounts:
+    Assets:Bank:Checking: Operating bank account
+    Assets:Cash:Register: Cash in the register drawer
+    Assets:CardClearing: Card sales not yet deposited by the processor
+    Assets:Inventory:Cafe: Café stock at cost
+    Assets:Inventory:Shop: Bike parts and accessories at cost
+    Liabilities:AccountsPayable: Unpaid supplier and utility bills
+    Liabilities:SalesTaxPayable: Sales tax collected, not yet remitted
+    Liabilities:GiftCards: Unredeemed gift card balances
+    Liabilities:DeferredRevenue:ServicePlans: Service plan cash not yet earned
+    Liabilities:WagesPayable: Wages earned, not yet paid
+    Equity:Owners:ShopPartner: Capital of the partner who runs the shop
+    Equity:Owners:CafePartner: Capital of the partner who runs the café
+    Income:Cafe:Coffee: Coffee drinks and beans
+    Income:Cafe:Food: Food
+    Income:Cafe:Misc: Open-price register sales (see register mapping)
+    Income:Shop:Parts: Parts sold at the counter or used in repairs
+    Income:Shop:Accessories: Accessories
+    Income:Shop:RepairLabor: Repair labor
+    Income:Shop:ServicePlans: Service plan revenue as earned
+    Income:Shop:Returns: Refunds of shop merchandise (contra revenue)
+    Expenses:Cafe:COGS: Cost of café goods sold
+    Expenses:Cafe:Wages: Café counter wages
+    Expenses:Cafe:Rent: Rent allocated to the café
+    Expenses:Cafe:Utilities: Utilities allocated to the café
+    Expenses:Shop:COGS: Cost of parts and accessories sold
+    Expenses:Shop:Wages: Shop counter wages
+    Expenses:Shop:Rent: Rent allocated to the shop
+    Expenses:Shop:Utilities: Utilities allocated to the shop
+    Expenses:Shared:Rent: Building rent before allocation
+    Expenses:Shared:Utilities: Utilities before allocation
+    Expenses:Shared:Wages: Wages for shifts covering both counters
+    Expenses:Shared:CardProcessing: Card processing fees
+
+  # Register category -> GL account for the daily register summary.
+  # Every register category must appear here.
+  register_category_accounts:
+    coffee: Income:Cafe:Coffee
+    food: Income:Cafe:Food
+    parts: Income:Shop:Parts
+    accessories: Income:Shop:Accessories
+    repair_labor: Income:Shop:RepairLabor
+    service_plan: Liabilities:DeferredRevenue:ServicePlans
+    gift_card: Liabilities:GiftCards
+    misc: Income:Cafe:Misc                 # PLACEHOLDER: one account for all misc sales
+
+  # Register category -> account for refunds. Refunds in a category missing
+  # here stop the generator.
+  refund_accounts:
+    parts: Income:Shop:Returns
+    accessories: Income:Shop:Returns
+
+  # Tender -> account debited in the daily register summary.
+  tender_accounts:
+    card: Assets:CardClearing
+    cash: Assets:Cash:Register
+    gift_card: Liabilities:GiftCards
+
+  sales_tax_account: Liabilities:SalesTaxPayable
+  sales_tax_remittance_day: 20             # remitted on this day of the following month
+
+  # Cost of goods sold, booked daily from register quantities at catalog cost.
+  cogs:
+    coffee: {expense: Expenses:Cafe:COGS, inventory: Assets:Inventory:Cafe}
+    food: {expense: Expenses:Cafe:COGS, inventory: Assets:Inventory:Cafe}
+    parts: {expense: Expenses:Shop:COGS, inventory: Assets:Inventory:Shop}
+    accessories: {expense: Expenses:Shop:COGS, inventory: Assets:Inventory:Shop}
+
+  card_processing:                         # PLACEHOLDER rates
+    rate: 0.0265
+    per_transaction: 0.12
+    settlement_days: 1
+    fee_account: Expenses:Shared:CardProcessing
+
+  cash_deposit_weekday: mon                # register cash is deposited weekly
+
+  # Weekly restocking on account, sized to the previous week's cost of goods.
+  inventory_purchases:
+    cafe: {weekday: tue, inventory_account: Assets:Inventory:Cafe, cover_factor: [0.92, 1.14], payment_terms_days: 14, payee: Café supplier}
+    shop: {weekday: thu, inventory_account: Assets:Inventory:Shop, cover_factor: [0.85, 1.20], payment_terms_days: 30, payee: Parts distributor}
+
+  rent:                                    # PLACEHOLDER amount
+    monthly: 5180.00
+    pay_day: 1
+    account: Expenses:Shared:Rent
+
+  utilities:                               # PLACEHOLDER amounts; billed at month end
+    account: Expenses:Shared:Utilities
+    pay_day: 15                            # paid on this day of the following month
+    monthly: {1: 742.18, 2: 698.40, 3: 611.27, 4: 523.86, 5: 488.12, 6: 571.93, 7: 664.05, 8: 652.71, 9: 517.34, 10: 503.66, 11: 612.90, 12: 719.48}
+
+  # Semi-monthly pay periods (1st-15th, 16th-month end). Wages are booked
+  # by the counter on the shift; "both" shifts are booked to Shared.
+  payroll:
+    pay_lag_days: 5
+    accounts: {shop: Expenses:Shop:Wages, cafe: Expenses:Cafe:Wages, both: Expenses:Shared:Wages}
+
+  service_plan_revenue_account: Income:Shop:ServicePlans   # earned daily over the plan term, booked monthly
+
+  # Month-end close: move shared costs to the businesses.
+  allocation:                              # PLACEHOLDER rule
+    shares: {shop: 0.58, cafe: 0.42}
+    accounts:
+      Expenses:Shared:Rent: {shop: Expenses:Shop:Rent, cafe: Expenses:Cafe:Rent}
+      Expenses:Shared:Utilities: {shop: Expenses:Shop:Utilities, cafe: Expenses:Cafe:Utilities}
+
+  opening_balances:                        # PLACEHOLDER; must sum to zero
+    Assets:Bank:Checking: 41250.00
+    Assets:Inventory:Cafe: 2215.40
+    Assets:Inventory:Shop: 15880.25
+    Equity:Owners:ShopPartner: -36120.85
+    Equity:Owners:CafePartner: -23224.80

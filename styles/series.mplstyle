@@ -1,0 +1,72 @@
+# False Flat house chart style (matplotlib).
+#
+# Usage in a chart script:  plt.style.use("styles/series.mplstyle")
+#
+# COLORS ARE PLACEHOLDERS, to be chosen later. The color cycle has a fixed
+# meaning that every chart relies on:
+#   - first color:  the shop
+#   - second color: the café
+# Assign series colors in this fixed order; never re-cycle them, and never
+# give the shop's or café's color to anything else.
+# These placeholders pass a colorblind-separation check on a white
+# background, but the café orange is below 3:1 contrast with white, so label
+# lines and bars directly (don't rely on color alone).
+#
+# Colors are written without "#" because "#" starts a comment in this file.
+
+# --- Text -------------------------------------------------------------------
+font.size:            14
+text.color:           191919
+axes.titlesize:       16
+axes.titleweight:     bold
+axes.titlelocation:   left
+axes.titlepad:        12
+figure.titlesize:     16
+figure.titleweight:   bold
+axes.labelsize:       14
+axes.labelcolor:      666666
+xtick.labelsize:      13
+ytick.labelsize:      13
+xtick.color:          666666
+ytick.color:          666666
+legend.fontsize:      13
+
+# --- Axes and spines --------------------------------------------------------
+axes.spines.top:      False
+axes.spines.right:    False
+axes.edgecolor:       BDBDBD
+axes.linewidth:       0.8
+axes.facecolor:       FFFFFF
+xtick.major.size:     0
+ytick.major.size:     0
+xtick.major.pad:      6
+ytick.major.pad:      6
+
+# --- Grid: light horizontal lines only, behind the data ---------------------
+axes.grid:            True
+axes.grid.axis:       y
+axes.axisbelow:       True
+grid.color:           E6E6E6
+grid.linewidth:       0.8
+grid.linestyle:       -
+
+# --- Legend -----------------------------------------------------------------
+legend.frameon:       False
+
+# --- Marks ------------------------------------------------------------------
+lines.linewidth:      2.2
+lines.markersize:     6
+lines.solid_capstyle: round
+patch.linewidth:      0
+
+# Placeholder color cycle. Slot 1 = shop, slot 2 = café, then six more.
+axes.prop_cycle:      cycler('color', ['257DE0', 'F47230', '00B894', 'F2A600', 'EE7FAC', '008A17', '6A4CE2', 'EC4647'])
+
+# --- Figure and output ------------------------------------------------------
+figure.dpi:           200
+figure.figsize:       7, 4.5
+figure.facecolor:     FFFFFF
+savefig.dpi:          200
+savefig.bbox:         tight
+savefig.pad_inches:   0.25
+savefig.facecolor:    FFFFFF
